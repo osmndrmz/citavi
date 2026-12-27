@@ -27,11 +27,13 @@ namespace CitaviMcp.AddOn
         {
             // Citavi creates the add-on during start-up, before any project window exists.
             Bootstrap.Start("add-on loaded");
+            BridgeLog.Write($"Add-on instance {GetHashCode():x8} created");
         }
 
         public override void OnHostingFormLoaded(MainForm mainForm)
         {
             base.OnHostingFormLoaded(mainForm);
+            BridgeLog.Write($"Project window {mainForm.GetHashCode():x8} loaded in add-on instance {GetHashCode():x8}");
             Bootstrap.Track(mainForm);
             Bootstrap.Start("project window loaded");
             ToolsMenu.Attach(mainForm);
@@ -55,9 +57,12 @@ namespace CitaviMcp.AddOn
 
         public override void OnBeforePerformingCommand(MainForm mainForm, BeforePerformingCommandEventArgs e)
         {
+            var key = e?.Key;
+            if (key != null && key.StartsWith("CitaviMcp", StringComparison.Ordinal))
+                BridgeLog.Write($"Menu command {key} received (window tracked: {Bootstrap.GetOpenForms().Contains(mainForm)})");
             try
             {
-                if (ToolsMenu.HandleCommand(mainForm, e?.Key))
+                if (ToolsMenu.HandleCommand(mainForm, key))
                 {
                     e.Handled = true;
                     return;
