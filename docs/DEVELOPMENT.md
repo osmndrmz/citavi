@@ -33,6 +33,16 @@ dotnet build addon/src/CitaviMcp.AddOn -c Release -p:CitaviDir=/tmp/citavi-stubs
 dotnet build addon/src/CitaviMcp.Stdio -c Release
 ```
 
+> **Never install a DLL built against the stubs.** The stubs put every Citavi type into one
+> assembly named `Citavi`. A DLL built that way references, for example,
+> `[Citavi]SwissAcademic.Controls.BeforePerformingCommandEventArgs`. In the real Citavi that type
+> lives in `SwissAcademic.Controls`, so `Addon.OnBeforePerformingCommand` no longer overrides
+> Citavi's method. Citavi then reports every Citavi MCP menu command as unknown
+> ("There is no command CitaviMcp.Status"). This is what broke 0.6.1 and 0.6.3. A build for
+> installation needs `CitaviDir` pointing at Citavi's own `bin` folder (`Citavi.exe`,
+> `SwissAcademic.dll`, `SwissAcademic.Citavi.dll`, `SwissAcademic.Controls.dll`,
+> `Newtonsoft.Json.dll`). The build prints a warning when it detects the stubs.
+
 ### Structure of the solution
 
 | Path | Purpose |
