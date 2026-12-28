@@ -5,6 +5,8 @@ versioning after [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-28
+
 ### Fixed
 - Every Citavi MCP menu command reported "There is no command CitaviMcp.…" in 0.6.1 and 0.6.3. Those DLLs were built against the CI stubs, so `OnBeforePerformingCommand` bound to `[Citavi]SwissAcademic.Controls.BeforePerformingCommandEventArgs` and did not override Citavi's method. 0.6.4 is built against Citavi's own assemblies; the build warns when `CitaviDir` holds the stubs. Menu commands that reach the add-on are logged.
 
