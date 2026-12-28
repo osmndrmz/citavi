@@ -29,11 +29,13 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                 Schema.Object()
                     .Str("reference_id", required: true)
                     .Int("from_page", "PDF page", min: 1, defaultValue: 1)
-                    .Int("to_page", "PDF page, 0 = to the end", min: 0, defaultValue: 0),
+                    .Int("to_page", "PDF page, 0 = to the end", min: 0, defaultValue: 0)
+                    .Str("location_id", "Attachment (locationId from citavi_list_attachments, or the locationId part of a citavi_search_fulltext chunkId) for references with several PDFs, e.g. one per volume. Can also be passed as \"<id>/<locationId>\" in the id parameter. Default: the first PDF."),
                 ToolHints.Read,
                 (ctx, a) => ctx.Call("pdf.text", new
                 {
-                    referenceId = P.Req(a, "reference_id"),
+                    referenceId = RefId(a),
+                    locationId = LocId(a),
                     fromPage = P.Int(a, "from_page", 1),
                     toPage = P.Int(a, "to_page", 0),
                 }));
@@ -45,9 +47,10 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                 Schema.Object()
                     .Str("reference_id", required: true)
                     .Str("passage", "Exact wording of the passage in the PDF", required: true)
-                    .Int("pdf_page"),
+                    .Int("pdf_page")
+                    .Str("location_id", "Attachment (locationId from citavi_list_attachments, or the locationId part of a citavi_search_fulltext chunkId) for references with several PDFs, e.g. one per volume. Can also be passed as \"<id>/<locationId>\" in the id parameter. Default: the first PDF."),
                 ToolHints.Read,
-                (ctx, a) => CheckCitability(ctx, P.Req(a, "reference_id"), P.Req(a, "passage"), P.OptInt(a, "pdf_page")));
+                (ctx, a) => CheckCitability(ctx, RefId(a), P.Req(a, "passage"), P.OptInt(a, "pdf_page"), LocId(a)));
 
             r.Add("citavi_find_text_in_pdf",
                 "Searches text in a reference's PDF (or matching fulltext sidecar) and returns pages, hits, and textSource (changes nothing).",
@@ -55,11 +58,13 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                     .Str("reference_id", required: true)
                     .Str("text", required: true)
                     .Int("page")
-                    .Int("limit", min: 1, max: 100, defaultValue: 20),
+                    .Int("limit", min: 1, max: 100, defaultValue: 20)
+                    .Str("location_id", "Attachment (locationId from citavi_list_attachments, or the locationId part of a citavi_search_fulltext chunkId) for references with several PDFs, e.g. one per volume. Can also be passed as \"<id>/<locationId>\" in the id parameter. Default: the first PDF."),
                 ToolHints.Read,
                 (ctx, a) => ctx.Call("pdf.findText", new
                 {
-                    referenceId = P.Req(a, "reference_id"),
+                    referenceId = RefId(a),
+                    locationId = LocId(a),
                     text = P.Req(a, "text"),
                     page = P.OptInt(a, "page"),
                     limit = P.Int(a, "limit", 20),
@@ -72,11 +77,13 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                     .Str("text", "Text to highlight; empty = text of the knowledge item")
                     .Int("page", "PDF page number to narrow the search")
                     .Int("occurrence", "Which match, if the text occurs several times", min: 1, defaultValue: 1)
-                    .Str("color", "Color as #RRGGBB (omit to use highlightColors / defaultHighlightColor from config.json, default yellow)"),
+                    .Str("color", "Color as #RRGGBB (omit to use highlightColors / defaultHighlightColor from config.json, default yellow)")
+                    .Str("location_id", "Attachment (locationId from citavi_list_attachments, or the locationId part of a citavi_search_fulltext chunkId) for references with several PDFs, e.g. one per volume. Can also be passed as \"<id>/<locationId>\" in the id parameter. Default: the first PDF."),
                 ToolHints.Write,
                 (ctx, a) => ctx.Call("pdf.highlight", new
                 {
-                    knowledgeItemId = P.Req(a, "knowledge_item_id"),
+                    knowledgeItemId = RefId(a, "knowledge_item_id"),
+                    locationId = LocId(a, "knowledge_item_id"),
                     text = P.Str(a, "text"),
                     page = P.OptInt(a, "page"),
                     occurrence = P.Int(a, "occurrence", 1),
@@ -188,12 +195,12 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                 });
         }
 
-        private static CachedPdf GetCachedPdf(ToolContext ctx, string referenceId, int? upToPage)
+        private static CachedPdf GetCachedPdf(ToolContext ctx, string referenceId, int? upToPage, string locationId)
         {
-            var key = (ctx.Session.Project ?? "") + "\0" + referenceId;
+            var key = (ctx.Session.Project ?? "") + "\0" + referenceId + "\0" + (locationId ?? "");
             if (!PdfCache.TryGetValue(key, out var cached) || IsStale(cached, upToPage))
             {
-                var result = ctx.Call("pdf.text", new { referenceId }) as JObject;
+                var result = ctx.Call("pdf.text", new { referenceId, locationId }) as JObject;
                 var pages = result?["pages"] as JArray ?? new JArray();
                 var textSource = (string)result?["textSource"];
                 var sidecarPath = (string)result?["sidecarPath"];
@@ -225,12 +232,29 @@ namespace CitaviMcp.AddOn.Mcp.Tools
             return false;
         }
 
-        internal static JArray GetPdfPages(ToolContext ctx, string referenceId, int? upToPage) =>
-            GetCachedPdf(ctx, referenceId, upToPage).Pages;
-
-        internal static JObject CheckCitability(ToolContext ctx, string referenceId, string passage, int? pdfPage)
+        /// <summary>reference_id may carry a volume as "referenceId/locationId" (works with clients whose cached tool schema lacks location_id).</summary>
+        internal static string RefId(JObject a, string name = "reference_id")
         {
-            var cached = GetCachedPdf(ctx, referenceId, pdfPage);
+            var v = P.Req(a, name);
+            var i = v.IndexOf('/');
+            return i > 0 ? v.Substring(0, i) : v;
+        }
+
+        internal static string LocId(JObject a, string name = "reference_id")
+        {
+            var explicitId = P.Str(a, "location_id");
+            if (explicitId != null) return explicitId;
+            var v = P.Str(a, name) ?? "";
+            var i = v.IndexOf('/');
+            return i > 0 && i < v.Length - 1 ? v.Substring(i + 1) : null;
+        }
+
+        internal static JArray GetPdfPages(ToolContext ctx, string referenceId, int? upToPage) =>
+            GetCachedPdf(ctx, referenceId, upToPage, null).Pages;
+
+        internal static JObject CheckCitability(ToolContext ctx, string referenceId, string passage, int? pdfPage, string locationId = null)
+        {
+            var cached = GetCachedPdf(ctx, referenceId, pdfPage, locationId);
             var verdict = Citability.Check(cached.Pages, passage, pdfPage);
             if (!string.IsNullOrEmpty(cached.TextSource))
                 verdict["textSource"] = cached.TextSource;

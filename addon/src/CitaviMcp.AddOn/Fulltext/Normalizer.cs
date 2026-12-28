@@ -22,7 +22,7 @@ namespace CitaviMcp.AddOn.Fulltext
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
 
-            var nfkc = text.Normalize(NormalizationForm.FormKC);
+            var nfkc = ToFormKC(text);
             var sb = new StringBuilder(nfkc.Length);
             var lastWasSpace = true;
 
@@ -30,13 +30,7 @@ namespace CitaviMcp.AddOn.Fulltext
             {
                 var c = nfkc[i];
 
-                // Soft hyphen, zero-width characters, BOM
-                if (c == '\u00AD' || c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF')
-                    continue;
-
-                // Arabic harakat and tatweel
-                if ((c >= '\u064B' && c <= '\u065F') || c == '\u0670' || c == '\u0640')
-                    continue;
+                if (IsInvisible(c) || IsArabicMark(c)) continue;
 
                 // Arabic-Indic and Extended Arabic-Indic (Persian) digits
                 if (c >= '\u0660' && c <= '\u0669')
@@ -90,6 +84,12 @@ namespace CitaviMcp.AddOn.Fulltext
                     continue;
                 }
 
+                if (char.IsSurrogate(c)) // half of a pair cannot be decomposed on its own
+                {
+                    sb.Append(c);
+                    continue;
+                }
+
                 var decomposed = c.ToString().Normalize(NormalizationForm.FormD);
                 for (var j = 0; j < decomposed.Length; j++)
                 {
@@ -115,6 +115,66 @@ namespace CitaviMcp.AddOn.Fulltext
 
             return sb.ToString();
         }
+
+        /// <summary>
+        /// Prepares text for an embedding model: unlike <see cref="NormalizeForMatching"/> it keeps case, punctuation
+        /// and letter forms, and only drops what costs tokens without adding meaning (harakat, tatweel, invisible characters).
+        /// </summary>
+        public static string CleanForEmbedding(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+
+            var nfkc = ToFormKC(text);
+            var sb = new StringBuilder(nfkc.Length);
+            for (var i = 0; i < nfkc.Length; i++)
+            {
+                var c = nfkc[i];
+                if (IsInvisible(c) || IsArabicMark(c)) continue;
+                if (!char.IsWhiteSpace(c)) sb.Append(c);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != ' ') sb.Append(' ');
+            }
+            return sb.ToString().Trim();
+        }
+
+        /// <summary>
+        /// NFKC for text of any origin. PDF text layers can contain code points that are no characters (U+FFFF,
+        /// unpaired surrogates), and <see cref="string.Normalize(NormalizationForm)"/> throws on them.
+        /// </summary>
+        internal static string ToFormKC(string text) => ReplaceInvalid(text).Normalize(NormalizationForm.FormKC);
+
+        /// <summary>Replaces unpaired surrogates and noncharacters with U+FFFD; the length stays the same.</summary>
+        internal static string ReplaceInvalid(string text)
+        {
+            char[] fixedChars = null;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (i + 1 < text.Length && char.IsSurrogatePair(text[i], text[i + 1]))
+                {
+                    // The last two code points of every plane are noncharacters as well.
+                    if ((char.ConvertToUtf32(text[i], text[i + 1]) & 0xFFFE) == 0xFFFE)
+                    {
+                        fixedChars = fixedChars ?? text.ToCharArray();
+                        fixedChars[i] = fixedChars[i + 1] = '\uFFFD';
+                    }
+                    i++;
+                    continue;
+                }
+
+                var c = text[i];
+                if (!char.IsSurrogate(c) && c < '\uFFFE' && (c < '\uFDD0' || c > '\uFDEF')) continue;
+                fixedChars = fixedChars ?? text.ToCharArray();
+                fixedChars[i] = '\uFFFD';
+            }
+            return fixedChars == null ? text : new string(fixedChars);
+        }
+
+        // Soft hyphen, zero-width characters, BOM
+        private static bool IsInvisible(char c) =>
+            c == '\u00AD' || c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF';
+
+        // Arabic harakat and tatweel
+        private static bool IsArabicMark(char c) =>
+            (c >= '\u064B' && c <= '\u065F') || c == '\u0670' || c == '\u0640';
 
         /// <summary>Splits normalized text into contiguous alphanumeric word tokens.</summary>
         public static List<string> TokenizeWords(string text)

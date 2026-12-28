@@ -49,6 +49,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                     .Bool("highlight_in_pdf", "True = highlight the passage in the reference's PDF and link it to the knowledge item", defaultValue: false)
                     .Str("pdf_search_text", "Text to highlight in the PDF if it differs from the quotation text (e.g. when abridged)")
                     .Int("pdf_page", "Page in the PDF (PDF page number) to narrow the search")
+                    .Str("location_id", "Attachment (locationId from citavi_list_attachments, or the locationId part of a citavi_search_fulltext chunkId) for references with several PDFs, e.g. one per volume. Default: the first PDF.")
                     .StrArray("groups")
                     .Str("citability_override", "Only with the user's explicit approval: reason why a passage flagged as not citable is created anyway. Otherwise leave empty.")
                     .Str("if_highlight_fails", "When highlight_in_pdf=true and the text is not found in the PDF text layer (common on scans with a sidecar): abort (default, creates nothing) or create_without (creates the item with the sidecar's page range and a warning).",
@@ -56,7 +57,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                 ToolHints.Write,
                 (ctx, a) =>
                 {
-                    var referenceId = P.Req(a, "reference_id");
+                    var referenceId = PdfTools.RefId(a);
                     var text = P.Req(a, "text");
                     var knowledgeType = P.Str(a, "knowledge_type") ?? "direct";
                     var pageRange = P.Str(a, "page_range");
@@ -65,6 +66,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                     var pdfPage = P.OptInt(a, "pdf_page");
                     var citabilityOverride = P.Str(a, "citability_override");
                     var ifHighlightFails = P.Str(a, "if_highlight_fails") ?? "abort";
+                    var locationId = PdfTools.LocId(a);
 
                     var search = pdfSearch ?? text;
                     var warnings = new List<string>();
@@ -75,6 +77,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                         var found = ctx.Call("pdf.findText", new
                         {
                             referenceId,
+                            locationId,
                             text = search,
                             page = pdfPage,
                             limit = 1,
@@ -85,7 +88,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                             var hitPage = (int)found["hits"][0]["page"];
                             if (CitableTypes.Contains(knowledgeType))
                             {
-                                var verdict = PdfTools.CheckCitability(ctx, referenceId, search, hitPage);
+                                var verdict = PdfTools.CheckCitability(ctx, referenceId, search, hitPage, locationId);
                                 if (verdict["citable"]?.Type == JTokenType.Boolean && !(bool)verdict["citable"] && citabilityOverride == null)
                                 {
                                     var violations = string.Join(" ", (verdict["violations"] as JArray ?? new JArray()).Select(v => (string)v));
@@ -111,6 +114,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                                 var pdfLayerFound = ctx.Call("pdf.findText", new
                                 {
                                     referenceId,
+                                    locationId,
                                     text = search,
                                     page = hitPage,
                                     limit = 1,
@@ -175,6 +179,7 @@ namespace CitaviMcp.AddOn.Mcp.Tools
                             created["highlight"] = ctx.Call("pdf.highlight", new
                             {
                                 knowledgeItemId = kiId,
+                                locationId,
                                 text = search,
                                 page = pdfPage,
                             });

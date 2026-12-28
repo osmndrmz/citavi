@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows.Forms;
 using SwissAcademic.Citavi.Shell;
 using SwissAcademic.Controls;
+using static CitaviMcp.AddOn.UiText;
 
 // Required by Citavi 6: CitaviAddOn.get_Id() indexes GetCustomAttributes(typeof(GuidAttribute))[0]
 // whenever AssemblyFileVersionAttribute is present; without it, ScanPrivateAddOns() throws
@@ -26,21 +27,54 @@ namespace CitaviMcp.AddOn
         {
             // Citavi creates the add-on during start-up, before any project window exists.
             Bootstrap.Start("add-on loaded");
+            BridgeLog.Write($"Add-on instance {GetHashCode():x8} created");
         }
 
         public override void OnHostingFormLoaded(MainForm mainForm)
         {
             base.OnHostingFormLoaded(mainForm);
+            BridgeLog.Write($"Project window {mainForm.GetHashCode():x8} loaded in add-on instance {GetHashCode():x8}");
             Bootstrap.Track(mainForm);
             Bootstrap.Start("project window loaded");
             ToolsMenu.Attach(mainForm);
         }
 
+        /// <summary>Citavi's interface language was switched while the window is open.</summary>
+        public override void OnLocalizing(MainForm mainForm)
+        {
+            base.OnLocalizing(mainForm);
+            var before = UiText.Language;
+            UiText.Refresh();
+            ToolsMenu.Relabel(mainForm);
+            if (UiText.Language != before) SearchTab.Relabel();
+        }
+
+        public override void OnApplicationIdle(MainForm mainForm)
+        {
+            base.OnApplicationIdle(mainForm);
+            SearchTab.OnIdle();
+        }
+
         public override void OnBeforePerformingCommand(MainForm mainForm, BeforePerformingCommandEventArgs e)
         {
-            if (ToolsMenu.HandleCommand(mainForm, e?.Key))
+            var key = e?.Key;
+            if (key != null && key.StartsWith("CitaviMcp", StringComparison.Ordinal))
+                BridgeLog.Write($"Menu command {key} received (window tracked: {Bootstrap.GetOpenForms().Contains(mainForm)})");
+            try
             {
+                if (ToolsMenu.HandleCommand(mainForm, key))
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Citavi swallows what an add-on throws here and then reports our key as an unknown command.
                 e.Handled = true;
+                BridgeLog.Write($"Menu command {e.Key} failed: {ex}");
+                MessageBox.Show(mainForm, T("Error: {0}", ex.GetBaseException().Message), "Citavi MCP",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             base.OnBeforePerformingCommand(mainForm, e);
@@ -116,7 +150,7 @@ namespace CitaviMcp.AddOn
         {
             lock (Sync)
             {
-                if (_server != null) return $"Citavi MCP is already running (port {_server.Port}).";
+                if (_server != null) return T("Citavi MCP is already running (port {0}).", _server.Port);
                 try
                 {
                     Ui.CaptureContext();
@@ -128,14 +162,13 @@ namespace CitaviMcp.AddOn
                     Application.ApplicationExit += (s, e) => _server?.Stop();
                     BridgeLog.Write($"citavi-mcp started ({reason}), version {typeof(Bootstrap).Assembly.GetName().Version}");
                     AutoOpen.Schedule(config);
-                    return $"citavi-mcp started (port {config.Port}).";
+                    return T("Citavi MCP started (port {0}).", config.Port);
                 }
                 catch (Exception ex)
                 {
                     LastError = ex.Message;
                     BridgeLog.Write("citavi-mcp start failed: " + ex);
-                    var message = "Citavi MCP could not be started:\n\n" + ex.Message +
-                                  "\n\nDetails: " + BridgeLog.LogFilePath;
+                    var message = T("Citavi MCP could not be started:\n\n{0}\n\nDetails: {1}", ex.Message, BridgeLog.LogFilePath);
                     if (errorOwner != null)
                         MessageBox.Show(errorOwner, message, "Citavi MCP", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return message;

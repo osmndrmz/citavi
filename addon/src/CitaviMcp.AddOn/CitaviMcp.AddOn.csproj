@@ -15,7 +15,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>CitaviMcp.AddOn</AssemblyName>
     <RootNamespace>CitaviMcp.AddOn</RootNamespace>
-    <Version>0.5.5</Version>
+    <Version>0.6.4</Version>
     <Authors>Osman Durmaz</Authors>
     <Company>osmndrmz</Company>
     <UseWindowsForms>true</UseWindowsForms>
@@ -55,6 +55,11 @@
                       LogicalName="CitaviMcp.AddOn.Icons.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Translations of the add-on's own screens, see UiText.cs. WithCulture=false keeps them inside the DLL. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Languages\*.json" LogicalName="CitaviMcp.AddOn.Languages.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
   <!-- Citavi assemblies are referenced from the local installation and never copied (Private=false). -->
   <ItemGroup>
     <Reference Include="Citavi">
@@ -82,6 +87,15 @@
   <Target Name="CheckCitaviDir" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(CitaviDir)' == '' Or !Exists('$(CitaviDir)\Citavi.exe')"
            Text="Citavi not found. Pass the bin folder explicitly: dotnet build -p:CitaviDir=&quot;C:\...\Citavi 6\bin&quot;" />
+    <!-- The CI stubs are one assembly copied under every Citavi name, so Citavi.exe and SwissAcademic.Controls.dll are identical. -->
+    <GetFileHash Files="$(CitaviDir)\Citavi.exe" Condition="Exists('$(CitaviDir)\SwissAcademic.Controls.dll')">
+      <Output TaskParameter="Hash" PropertyName="_CitaviExeHash" />
+    </GetFileHash>
+    <GetFileHash Files="$(CitaviDir)\SwissAcademic.Controls.dll" Condition="Exists('$(CitaviDir)\SwissAcademic.Controls.dll')">
+      <Output TaskParameter="Hash" PropertyName="_ControlsHash" />
+    </GetFileHash>
+    <Warning Condition="'$(_CitaviExeHash)' != '' And '$(_CitaviExeHash)' == '$(_ControlsHash)'"
+             Text="Built against the CI stubs: do not install this DLL. Citavi would report every Citavi MCP menu command as unknown. Build with CitaviDir pointing at Citavi's own bin folder." />
   </Target>
 
   <UsingTask TaskName="BumpPatchVersionTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">

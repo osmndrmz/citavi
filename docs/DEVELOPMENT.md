@@ -33,6 +33,16 @@ dotnet build addon/src/CitaviMcp.AddOn -c Release -p:CitaviDir=/tmp/citavi-stubs
 dotnet build addon/src/CitaviMcp.Stdio -c Release
 ```
 
+> **Never install a DLL built against the stubs.** The stubs put every Citavi type into one
+> assembly named `Citavi`. A DLL built that way references, for example,
+> `[Citavi]SwissAcademic.Controls.BeforePerformingCommandEventArgs`. In the real Citavi that type
+> lives in `SwissAcademic.Controls`, so `Addon.OnBeforePerformingCommand` no longer overrides
+> Citavi's method. Citavi then reports every Citavi MCP menu command as unknown
+> ("There is no command CitaviMcp.Status"). This is what broke 0.6.1 and 0.6.3. A build for
+> installation needs `CitaviDir` pointing at Citavi's own `bin` folder (`Citavi.exe`,
+> `SwissAcademic.dll`, `SwissAcademic.Citavi.dll`, `SwissAcademic.Controls.dll`,
+> `Newtonsoft.Json.dll`). The build prints a warning when it detects the stubs.
+
 ### Structure of the solution
 
 | Path | Purpose |
@@ -49,6 +59,7 @@ dotnet build addon/src/CitaviMcp.Stdio -c Release
 | `addon/src/CitaviMcp.AddOn/Mcp/Logic/*.cs` | Pure C# domain logic (`Citability`, `Crossref`, `BibIo`, `ProjectMerge`) |
 | `addon/src/CitaviMcp.AddOn/ToolsMenu.cs` & `ClientIntegrations.cs` | **Tools > Citavi MCP** menu & AI client auto-configuration |
 | `addon/src/CitaviMcp.AddOn/MenuIcons.cs` & `Assets/Icons/` | Embedded PNG/SVG icons for Citavi menus and MCP `serverInfo.icons` |
+| `addon/src/CitaviMcp.AddOn/UiText.cs` & `Languages/*.json` | Translations of the add-on's screens. Write new screen texts as `T("English text {0}", value)` and add the English text with its translation to every file |
 | `addon/src/CitaviMcp.Stdio/Program.cs` | Standalone zero-dependency `citavi-mcp.exe` stdio-to-HTTP shim |
 | `addon/tests/CitaviMcp.AddOn.Tests/` | Zero-dependency C# unit tests covering tool catalog, MCP protocol, logic modules, and client config editing |
 

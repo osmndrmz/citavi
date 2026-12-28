@@ -19,6 +19,8 @@ namespace SwissAcademic.Citavi.Shell
     public abstract class CitaviAddOn<T> where T : System.Windows.Forms.Form
     {
         public virtual void OnHostingFormLoaded(T mainForm) { }
+        public virtual void OnApplicationIdle(T form) { }
+        public virtual void OnLocalizing(T form) { }
         public virtual void OnBeforePerformingCommand(T form, SwissAcademic.Controls.BeforePerformingCommandEventArgs e) { }
     }
 }

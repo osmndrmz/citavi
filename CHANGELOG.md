@@ -5,7 +5,15 @@ versioning after [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Every Citavi MCP menu command reported "There is no command CitaviMcp.…" in 0.6.1 and 0.6.3. Those DLLs were built against the CI stubs, so `OnBeforePerformingCommand` bound to `[Citavi]SwissAcademic.Controls.BeforePerformingCommandEventArgs` and did not override Citavi's method. 0.6.4 is built against Citavi's own assemblies; the build warns when `CitaviDir` holds the stubs. Menu commands that reach the add-on are logged.
+
 ### Added
+- PDF tools (`citavi_create_knowledge_item` with highlight, `citavi_highlight_in_pdf`, `citavi_find_text_in_pdf`, `citavi_get_pdf_text`, `citavi_check_citability`) take `location_id` to choose the attachment (volume) of a multi-volume work; `reference_id` also accepts `referenceId/locationId`.
+- The add-on's own screens (menu, search tab, index window, messages) appear in the language of Citavi's interface: Turkish, German, French, Italian, Spanish, Portuguese and Polish besides English, also when the language is switched while Citavi is open. The new setting `language` picks one regardless of Citavi ([docs/USAGE.md](docs/USAGE.md#language-of-the-screens)). Tool names, tool descriptions, tool errors and the log stay English.
+- Semantic search across languages (ADR 0003, Phase 3): `citavi_index_build semantic=true` embeds passages through a local or remote OpenAI-compatible API; `citavi_search_fulltext` combines words and meaning (`mode`), and reports `similarity`, `matchedBy` and coverage. New settings `embeddings`, `embeddingUrl`, `embeddingModel`, `embeddingApiKey` ([docs/USAGE.md](docs/USAGE.md#semantic-search)).
+- Fulltext / Semantic tab in Citavi's own search window (`SearchTab.cs`), next to quick search, extended search and saved searches. It replaces the separate Fulltext Search window: the menu entry and the toolbar button open the tab. It offers words, meaning or both.
+- Citations to the exact place: `citavi_search_fulltext` returns `pinpoint`, the verbatim sentence of a hit that answers the query, and PDF search and highlighting now find Arabic passages word by word where PDFTron's own search misses them.
 - Native **Tools > Citavi MCP** submenu inside Citavi project windows (`ToolsMenu.cs`, `ClientIntegrations.cs`) with auto-detection and one-click Add/Update/Remove for installed AI clients (Claude Desktop including Store/MSIX, Claude Code, Antigravity, Gemini CLI, Codex, Cursor, VS Code, Windsurf).
 - Custom embedded PNG/SVG icon assets (`Assets/Icons/`, `MenuIcons.cs`) exposed both in Citavi's **Tools > Citavi MCP** menu and in MCP `serverInfo.icons`.
 - Standalone zero-dependency `.NET Framework 4.8` stdio shim `citavi-mcp.exe` (`addon/src/CitaviMcp.Stdio`) with BOM-less UTF-8 stdio, Citavi auto-start, MSIX `%APPDATA%` fallback, and `DELETE /mcp` cleanup.
@@ -14,8 +22,14 @@ versioning after [Semantic Versioning](https://semver.org/).
 - Zero-dependency C# unit test suite (`addon/tests/CitaviMcp.AddOn.Tests`) and PowerShell build/stub/install helpers (`addon/ci-stubs/build-stubs.ps1`, `scripts/check-version.ps1`, `scripts/install-macro.ps1`).
 - Generated [docs/TOOLS.md](docs/TOOLS.md) (all 84 MCP tools with parameters, defaults, enums, and mode badges) and [`scripts/generate-tools-doc.ps1`](scripts/generate-tools-doc.ps1), plus enriched `README.md` tool tables.
 - [ADR 0002](docs/adr/0002-native-csharp-mcp-and-stdio-shim.md) documenting the native C# architecture.
+- `citavi_index_build exclude_files` keeps single attachments of a reference out of the fulltext index, for example volumes whose text layer is bad; `include_files` takes them back. The choice is remembered for later builds, also after `citavi_index_clear`, and `citavi_index_status` lists it as `excludedFiles`.
 
 ### Changed
+- "Open in Citavi" marks every occurrence of the search words on the PDF page, now also in Arabic, scrolls to the one that belongs to the result, and marks the passage itself when it was found by meaning. The passage stays visible in a small search window.
+- Fulltext index: a PDF whose text layer contains code points that are no characters (U+FFFF, unpaired surrogates) no longer makes the build fail and the saved index unreadable.
+- A failing command of the Citavi MCP menu shows its error and writes it to `citavi-mcp.log`. Before, Citavi hid the error and claimed that a command such as `CitaviMcp.Status` does not exist.
+- Errors inside `citavi-index.exe` are written to `citavi-mcp.log` with their stack trace, and an index build no longer changes the lookup tables that running searches use.
+- Fulltext index: body text that merely starts with a word such as "ملحق", and chapter bibliographies in the first half of a source, no longer hide all following pages from the default search. Existing indexes are rebuilt on the next `citavi_index_build`.
 - Fixed `citavi_status` and status dialog to report the true Citavi application version (`citaviVersion`), separate `addonVersion`, and attribution (`Osman Durmaz`), and removed legacy `"bridge"` terminology from UI surfaces.
 - Standardized all 84 MCP tool identifiers on the `citavi_` prefix (`citavi_*`) to prevent naming collisions alongside other MCP servers.
 - MCP server identity reported as `"Citavi"` (`serverInfo.name` and client configuration key).
