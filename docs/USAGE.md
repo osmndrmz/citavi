@@ -39,6 +39,7 @@ The add-on creates `%APPDATA%\citavi-mcp\config.json` on first run with minimal 
 | `autoOpenProjects` | — | Array of project names from Citavi's start window to open automatically on startup. |
 | `fulltextFolder` | — | Optional folder with external fulltext sidecar `.txt` files (`docs/FULLTEXT-SIDECAR.md`). |
 | `language` | `"auto"` | Language of the add-on's own screens: `"auto"` (that of Citavi's interface) or `"en"`, `"tr"`, `"de"`, `"fr"`, `"it"`, `"es"`, `"pt"`, `"pl"` (requires Citavi restart). |
+| `noteRules` | — | Your note-taking rules for AI clients, a string or an array of lines. See [Note-taking rules](#note-taking-rules). |
 | `embeddings` | `"local"` | Semantic search service: `"local"` (this computer only), `"endpoint"` (a remote API is allowed), or `"off"`. See [Semantic search](#semantic-search). |
 | `embeddingUrl` | `http://127.0.0.1:11434/v1` | Base address of an OpenAI-compatible embeddings API. The default is Ollama. |
 | `embeddingModel` | `bge-m3` | Embedding model name. Required for `"endpoint"`. |
@@ -69,6 +70,19 @@ Example customization (keep `token` as generated):
   }
 }
 ```
+
+### Note-taking rules
+
+**Tools > Citavi MCP > Note-Taking Rules...** opens a text window where you write how AI clients should take notes, in any language, for example:
+
+```text
+Quotations from Arabic sources: first the Arabic text, then a blank line and "Translation:", then a blank line and "Notes:".
+Highlight only the Arabic text in the PDF (pdf_search_text).
+```
+
+The text is saved as `noteRules` in `config.json`, one array element per line. You can edit it there too; Citavi does not have to be restarted. Clients receive it when they connect, at the top of the server instructions and in the descriptions of the tools that write knowledge items and thoughts, so a change applies to new conversations. `citavi_status` always returns the current text. The tool descriptions carry the first 1200 characters only, because some clients cut longer ones; put the most important rules first.
+
+The rules are instructions, not a check: the add-on does not reject a note that ignores them.
 
 ### Semantic search
 

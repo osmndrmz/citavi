@@ -161,5 +161,12 @@
   "main text": "ana metin",
   "front matter": "ön kısım",
   "bibliography": "kaynakça",
-  "appendix": "ek"
+  "appendix": "ek",
+  "Note-Taking Rules...": "Not alma kuralları...",
+  "Note-Taking Rules": "Not alma kuralları",
+  "Write how Claude and other AI clients should take notes in Citavi: order, labels, language, what to check. They get this text when they connect, so a change applies to new conversations.": "Claude ve öbür yapay zekâ istemcilerinin Citavi'de nasıl not alacağını yazın: sıra, etiketler, dil, nelerin denetleneceği. Bu metni bağlanırken alırlar, bu yüzden değişiklik yeni sohbetlerde geçerli olur.",
+  "Save": "Kaydet",
+  "Cancel": "İptal",
+  "Save the changes?": "Değişiklikler kaydedilsin mi?",
+  "The rules could not be saved:\n{0}": "Kurallar kaydedilemedi:\n{0}"
 }

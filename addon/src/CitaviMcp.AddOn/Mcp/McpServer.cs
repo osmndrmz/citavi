@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -89,7 +90,7 @@ namespace CitaviMcp.AddOn.Mcp
                         return Result(id, new JObject());
                     case "tools/list":
                         Session(sessionId ?? assignedSessionId);
-                        return Result(id, new JObject { ["tools"] = new JArray(_tools.All.Select(t => t.ToJson())) });
+                        return Result(id, new JObject { ["tools"] = new JArray(ToolList(NoteRules.Read())) });
                     case "tools/call":
                         return Result(id, CallTool(Session(sessionId ?? assignedSessionId), p));
                     default:
@@ -106,6 +107,13 @@ namespace CitaviMcp.AddOn.Mcp
                 return Error(id, -32603, "Internal error: " + ex.GetBaseException().Message);
             }
         }
+
+        internal IEnumerable<JObject> ToolList(string noteRules) => _tools.All.Select(t =>
+        {
+            var json = t.ToJson();
+            json["description"] = NoteRules.ForDescription(t.Name, t.Description, noteRules);
+            return json;
+        });
 
         private JObject Initialize(McpSession session, JObject p)
         {
@@ -126,7 +134,7 @@ namespace CitaviMcp.AddOn.Mcp
                     ["websiteUrl"] = "https://github.com/osmndrmz/citavi-mcp",
                     ["icons"] = (JArray)MenuIcons.McpServerIcons().DeepClone(),
                 },
-                ["instructions"] = Instructions.Text,
+                ["instructions"] = Instructions.For(NoteRules.Read()),
             };
         }
 

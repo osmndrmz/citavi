@@ -161,5 +161,12 @@
   "main text": "texte principal",
   "front matter": "liminaire",
   "bibliography": "bibliographie",
-  "appendix": "annexe"
+  "appendix": "annexe",
+  "Note-Taking Rules...": "Règles de prise de notes...",
+  "Note-Taking Rules": "Règles de prise de notes",
+  "Write how Claude and other AI clients should take notes in Citavi: order, labels, language, what to check. They get this text when they connect, so a change applies to new conversations.": "Écrivez comment Claude et les autres clients IA doivent prendre des notes dans Citavi : ordre, étiquettes, langue, points à vérifier. Ils reçoivent ce texte à la connexion ; une modification vaut donc pour les nouvelles conversations.",
+  "Save": "Enregistrer",
+  "Cancel": "Annuler",
+  "Save the changes?": "Enregistrer les modifications ?",
+  "The rules could not be saved:\n{0}": "Impossible d'enregistrer les règles :\n{0}"
 }

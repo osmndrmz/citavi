@@ -32,6 +32,7 @@ namespace CitaviMcp.AddOn
         private const string IndexStatusKey = "CitaviMcp.IndexStatus";
         private const string IndexClearKey = "CitaviMcp.IndexClear";
         private const string ClientPrefix = "CitaviMcp.Client.";
+        private const string NoteRulesKey = "CitaviMcp.NoteRules";
         private const string OpenConfigKey = "CitaviMcp.OpenConfig";
         private const string OpenLogKey = "CitaviMcp.OpenLog";
         private const string OpenFolderKey = "CitaviMcp.OpenFolder";
@@ -55,6 +56,7 @@ namespace CitaviMcp.AddOn
                 case IndexRebuildKey: return T("Rebuild Full Index...");
                 case IndexStatusKey: return T("Index Status / Progress...");
                 case IndexClearKey: return T("Clear Local Index...");
+                case NoteRulesKey: return T("Note-Taking Rules...");
                 case OpenConfigKey: return T("Open {0}", "config.json");
                 case OpenLogKey: return T("Open {0}", "citavi-mcp.log");
                 case OpenFolderKey: return T("Open Data Folder");
@@ -136,8 +138,9 @@ namespace CitaviMcp.AddOn
                             if (i == 0) SetProp(btn, "HasSeparator", true);
                         }
 
-                        var cfgBtn = AddButton(sub, OpenConfigKey, Label(OpenConfigKey), imageAndTextStyle, MenuIcons.Config());
-                        SetProp(cfgBtn, "HasSeparator", true);
+                        var rulesBtn = AddButton(sub, NoteRulesKey, Label(NoteRulesKey), imageAndTextStyle, MenuIcons.NoteRules());
+                        SetProp(rulesBtn, "HasSeparator", true);
+                        AddButton(sub, OpenConfigKey, Label(OpenConfigKey), imageAndTextStyle, MenuIcons.Config());
                         AddButton(sub, OpenLogKey, Label(OpenLogKey), imageAndTextStyle, MenuIcons.Log());
                         AddButton(sub, OpenFolderKey, Label(OpenFolderKey), imageAndTextStyle, MenuIcons.Folder());
 
@@ -240,7 +243,7 @@ namespace CitaviMcp.AddOn
         /// <summary>Puts the current language on the entries of one window. Entries not there yet are skipped.</summary>
         public static void Relabel(Form mainForm)
         {
-            var topKeys = new[] { StatusKey, CopyUrlKey, OpenConfigKey, OpenLogKey, OpenFolderKey };
+            var topKeys = new[] { StatusKey, CopyUrlKey, NoteRulesKey, OpenConfigKey, OpenLogKey, OpenFolderKey };
             var fulltextKeys = new[] { SearchFulltextKey, IndexSelectedKey, IndexFilteredKey, IndexUpdateKey, IndexRebuildKey, IndexStatusKey, IndexClearKey };
             List<KeyValuePair<string, McpClientInfo>> clients;
             lock (Clients) clients = Clients.ToList();
@@ -324,6 +327,9 @@ namespace CitaviMcp.AddOn
                     return true;
                 case IndexClearKey:
                     HandleIndexClear(mainForm);
+                    return true;
+                case NoteRulesKey:
+                    NoteRulesDialog.ShowFor(mainForm);
                     return true;
                 case OpenConfigKey:
                     if (!File.Exists(BridgeConfig.FilePath)) BridgeConfig.LoadOrCreate();

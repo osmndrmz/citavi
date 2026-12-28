@@ -49,6 +49,9 @@ How to work:
 
         public static string Text => _text ?? (_text = Workflow + "\n" + Rules);
 
+        /// <summary>The user's rules come first: some clients cut long instructions.</summary>
+        public static string For(string noteRules) => NoteRules.ForInstructions(noteRules) + Text;
+
         public static string Rules
         {
             get

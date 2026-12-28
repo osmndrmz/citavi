@@ -85,6 +85,7 @@ namespace CitaviMcp.AddOn
         public static Image Status() => CitaviMcp();
         public static Image CopyUrl() => Cached("copy_url", () => TryLoadOverrideBitmap16("copy_url") ?? DrawCopyUrlIcon());
         public static Image Config() => Cached("config", () => TryLoadOverrideBitmap16("config") ?? DrawConfigIcon());
+        public static Image NoteRules() => Cached("note_rules", () => TryLoadOverrideBitmap16("note_rules") ?? DrawNoteRulesIcon());
         public static Image Log() => Cached("log", () => TryLoadOverrideBitmap16("log") ?? DrawLogIcon());
         public static Image Folder() => Cached("folder", () => TryLoadOverrideBitmap16("folder") ?? DrawFolderIcon());
         public static Image FulltextIndex() => Cached("fulltext_index", () => TryLoadOverrideBitmap16("fulltext_index") ?? DrawFulltextSearchIcon());
@@ -439,6 +440,23 @@ namespace CitaviMcp.AddOn
                 g.DrawLine(linePen, 4.5f, 4.5f, 11.5f, 4.5f);
                 g.DrawLine(linePen, 4.5f, 7.5f, 11.5f, 7.5f);
                 g.DrawLine(linePen, 4.5f, 10.5f, 9.5f, 10.5f);
+            }
+            return bmp;
+        }
+
+        private static Image DrawNoteRulesIcon()
+        {
+            var bmp = NewCanvas(16);
+            using (var g = HighQualityGraphics(bmp))
+            using (var pen = new Pen(Color.FromArgb(75, 90, 105), 1.3f))
+            using (var linePen = new Pen(Color.FromArgb(120, 135, 150), 1.2f))
+            using (var pencil = new Pen(Color.FromArgb(217, 155, 38), 2.4f))
+            {
+                g.FillRectangle(Brushes.White, 1.5f, 1.5f, 10f, 13f);
+                g.DrawRectangle(pen, 1.5f, 1.5f, 10f, 13f);
+                g.DrawLine(linePen, 3.5f, 4.5f, 9.5f, 4.5f);
+                g.DrawLine(linePen, 3.5f, 7.5f, 7.5f, 7.5f);
+                g.DrawLine(pencil, 14f, 5.5f, 7.5f, 12f);
             }
             return bmp;
         }

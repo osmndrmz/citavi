@@ -73,6 +73,9 @@ namespace CitaviMcp.AddOn
         /// <summary>Optional PDF highlight color per knowledge item type (direct | indirect | summary | comment -> #RRGGBB).</summary>
         [JsonProperty("highlightColors", NullValueHandling = NullValueHandling.Ignore)] public Dictionary<string, string> HighlightColors { get; set; }
 
+        /// <summary>The user's note-taking rules for AI clients: a string or an array of lines. Read through <see cref="NoteRules"/>.</summary>
+        [JsonProperty(AddOn.NoteRules.Key, NullValueHandling = NullValueHandling.Ignore)] public JToken NoteRulesText { get; set; }
+
         /// <summary>Configuration loaded at add-on start.</summary>
         [JsonIgnore] public static BridgeConfig Current { get; private set; }
 

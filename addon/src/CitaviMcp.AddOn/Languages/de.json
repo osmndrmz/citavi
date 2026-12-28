@@ -161,5 +161,12 @@
   "main text": "Haupttext",
   "front matter": "Titelei",
   "bibliography": "Literatur",
-  "appendix": "Anhang"
+  "appendix": "Anhang",
+  "Note-Taking Rules...": "Regeln für Notizen...",
+  "Note-Taking Rules": "Regeln für Notizen",
+  "Write how Claude and other AI clients should take notes in Citavi: order, labels, language, what to check. They get this text when they connect, so a change applies to new conversations.": "Schreiben Sie, wie Claude und andere KI-Clients in Citavi Notizen anlegen sollen: Reihenfolge, Beschriftungen, Sprache, was zu prüfen ist. Sie erhalten diesen Text beim Verbinden, eine Änderung gilt daher für neue Unterhaltungen.",
+  "Save": "Speichern",
+  "Cancel": "Abbrechen",
+  "Save the changes?": "Änderungen speichern?",
+  "The rules could not be saved:\n{0}": "Die Regeln konnten nicht gespeichert werden:\n{0}"
 }

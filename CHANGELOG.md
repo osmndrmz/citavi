@@ -5,6 +5,11 @@ versioning after [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-29
+
+### Added
+- Your own note-taking rules for AI clients: **Tools > Citavi MCP > Note-Taking Rules...** opens a text window, the text is stored as `noteRules` in `config.json`. Clients get it in the server instructions, in the descriptions of the tools that write knowledge items and thoughts, and in `citavi_status` ([docs/USAGE.md](docs/USAGE.md#note-taking-rules)).
+
 ## [0.6.5] - 2026-12-28
 
 ### Fixed

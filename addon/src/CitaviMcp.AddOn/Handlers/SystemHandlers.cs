@@ -13,6 +13,7 @@ namespace CitaviMcp.AddOn.Handlers
             {
                 addonVersion = typeof(SystemHandlers).Assembly.GetName().Version.ToString(3),
                 citaviVersion = GetCitaviVersion(ctx.Form.GetType().Assembly),
+                noteRules = NoteRules.Read(),
                 project = new
                 {
                     name = Cv.GetString(ctx.Project, "Name"),
