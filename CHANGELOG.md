@@ -5,7 +5,11 @@ versioning after [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Every Citavi MCP menu command reported "There is no command CitaviMcp.…" in 0.6.1 and 0.6.3. Those DLLs were built against the CI stubs, so `OnBeforePerformingCommand` bound to `[Citavi]SwissAcademic.Controls.BeforePerformingCommandEventArgs` and did not override Citavi's method. 0.6.4 is built against Citavi's own assemblies; the build warns when `CitaviDir` holds the stubs. Menu commands that reach the add-on are logged.
+
 ### Added
+- PDF tools (`citavi_create_knowledge_item` with highlight, `citavi_highlight_in_pdf`, `citavi_find_text_in_pdf`, `citavi_get_pdf_text`, `citavi_check_citability`) take `location_id` to choose the attachment (volume) of a multi-volume work; `reference_id` also accepts `referenceId/locationId`.
 - The add-on's own screens (menu, search tab, index window, messages) appear in the language of Citavi's interface: Turkish, German, French, Italian, Spanish, Portuguese and Polish besides English, also when the language is switched while Citavi is open. The new setting `language` picks one regardless of Citavi ([docs/USAGE.md](docs/USAGE.md#language-of-the-screens)). Tool names, tool descriptions, tool errors and the log stay English.
 - Semantic search across languages (ADR 0003, Phase 3): `citavi_index_build semantic=true` embeds passages through a local or remote OpenAI-compatible API; `citavi_search_fulltext` combines words and meaning (`mode`), and reports `similarity`, `matchedBy` and coverage. New settings `embeddings`, `embeddingUrl`, `embeddingModel`, `embeddingApiKey` ([docs/USAGE.md](docs/USAGE.md#semantic-search)).
 - Fulltext / Semantic tab in Citavi's own search window (`SearchTab.cs`), next to quick search, extended search and saved searches. It replaces the separate Fulltext Search window: the menu entry and the toolbar button open the tab. It offers words, meaning or both.
