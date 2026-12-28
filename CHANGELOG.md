@@ -5,6 +5,11 @@ versioning after [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-28
+
+### Fixed
+- Categories whose names start with an icon glyph from the Private Use Area (for example Segoe MDL2 U+E10B) or carry stray spaces or invisible characters could not be found by path, so they could not be renamed, moved, merged, reordered or listed. Category paths, `after` and `order` names now fall back to a comparison without those characters (in NFC) when there is no exact match. The stored names, icons included, are not changed.
+
 ## [0.6.4] - 2026-12-28
 
 ### Fixed
