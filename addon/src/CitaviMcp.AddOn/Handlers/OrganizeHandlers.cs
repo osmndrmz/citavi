@@ -63,7 +63,7 @@ namespace CitaviMcp.AddOn.Handlers
             else if (string.Equals(position, "last", StringComparison.OrdinalIgnoreCase)) { if (siblings.Count > 0) MoveWithin(collection, category, siblings.Last()); }
             else if (after != null)
             {
-                var anchor = siblings.FirstOrDefault(c => string.Equals(Cv.GetString(c, "Name"), after, StringComparison.OrdinalIgnoreCase))
+                var anchor = CitaviContext.MatchByName(siblings, after)
                              ?? throw new BridgeException("not_found", $"Sibling category '{after}' not found.", 404);
                 MoveWithin(collection, category, anchor);
             }
@@ -120,7 +120,7 @@ namespace CitaviMcp.AddOn.Handlers
                     object previous = null;
                     foreach (var name in order)
                     {
-                        var cat = Cv.Items(collection).FirstOrDefault(c => string.Equals(Cv.GetString(c, "Name"), name, StringComparison.OrdinalIgnoreCase))
+                        var cat = CitaviContext.MatchByName(Cv.Items(collection), name)
                                   ?? throw new BridgeException("not_found", $"Category '{name}' not found under this parent.", 404);
                         MoveWithin(collection, cat, previous);
                         previous = cat;

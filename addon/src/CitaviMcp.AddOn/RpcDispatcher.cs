@@ -225,11 +225,45 @@ namespace CitaviMcp.AddOn
             object current = null;
             foreach (var name in path)
             {
-                current = level.FirstOrDefault(c => string.Equals(Cv.GetString(c, "Name"), name, StringComparison.OrdinalIgnoreCase));
+                current = MatchByName(level, name);
                 if (current == null) return null;
                 level = Children(current);
             }
             return current;
+        }
+
+        /// <summary>
+        /// Finds the item whose Name equals <paramref name="wanted"/>. An exact (case-insensitive) match wins;
+        /// otherwise names are compared without private-use icon glyphs (e.g. Segoe MDL2 U+E10B that users put in
+        /// front of category names), format/control characters and surrounding or repeated whitespace, in NFC form.
+        /// A client cannot always send those glyphs, so without this such categories could not be addressed at all.
+        /// </summary>
+        public static object MatchByName(IEnumerable<object> items, string wanted)
+        {
+            var list = items as IList<object> ?? items.ToList();
+            var exact = list.FirstOrDefault(c => string.Equals(Cv.GetString(c, "Name"), wanted, StringComparison.OrdinalIgnoreCase));
+            if (exact != null) return exact;
+            var key = LooseName(wanted);
+            if (key.Length == 0) return null;
+            return list.FirstOrDefault(c => string.Equals(LooseName(Cv.GetString(c, "Name")), key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public static string LooseName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            var sb = new System.Text.StringBuilder(name.Length);
+            foreach (var ch in name.Normalize(System.Text.NormalizationForm.FormC))
+            {
+                var cat = char.GetUnicodeCategory(ch);
+                if (cat == System.Globalization.UnicodeCategory.PrivateUse || cat == System.Globalization.UnicodeCategory.Format
+                    || cat == System.Globalization.UnicodeCategory.Control || cat == System.Globalization.UnicodeCategory.Surrogate)
+                {
+                    if (char.IsWhiteSpace(ch)) sb.Append(' ');
+                    continue;
+                }
+                sb.Append(char.IsWhiteSpace(ch) ? ' ' : ch);
+            }
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
         }
 
         public object FindOrCreateCategory(IList<string> path, out bool created)
@@ -241,7 +275,7 @@ namespace CitaviMcp.AddOn
 
             foreach (var name in path)
             {
-                current = level.FirstOrDefault(c => string.Equals(Cv.GetString(c, "Name"), name, StringComparison.OrdinalIgnoreCase));
+                current = MatchByName(level, name);
                 if (current == null)
                 {
                     // CategoryCollection.Add(string name) is the documented macro pattern.
